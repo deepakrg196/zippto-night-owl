@@ -211,11 +211,96 @@ with PdfPages(memo_pdf) as pdf:
 print(f"Created {memo_pdf} ({memo_pdf.stat().st_size:,} bytes, 1 page)")
 
 # =============================================================================
-# 2. FULL REPORT PDF (6 CLEAN A4 PAGES WITH EMBEDDED CHARTS)
+# 2. FULL REPORT PDF (7 PAGES: PAGE 1 = 1-PAGE CFO MEMO, PAGES 2-7 = FULL REPORT)
 # =============================================================================
+def draw_cfo_memo_page(pdf, page_label="CFO Memo  ·  Page 1 of 1"):
+    fig, ax = new_page()
+    header_bar(ax, "CFO MEMO — ZIPPTO NIGHT OWL", "Night Delivery Scaling & Free-Delivery Experiment Decision  ·  Strictly 1 Page")
+
+    y = 0.885
+    ax.text(0.055, y, "TO: Chief Financial Officer, Zippto     |     FROM: Data Analyst (Gen AI)     |     DATE: 25 Dec 2026", fontsize=8.4, fontweight="bold", color="#334155")
+    y -= 0.022
+    ax.text(0.055, y, "SUBJECT: End Night Free-Delivery Subsidy; Consolidate Hyderabad & Gurugram Dark Stores", fontsize=9.1, fontweight="bold", color="#0F172A")
+    y -= 0.018
+    ax.plot([0.055, 0.945], [y, y], color="#CBD5E1", linewidth=0.8)
+
+    y -= 0.012
+    draw_box(ax, 0.055, y - 0.098, 0.89, 0.098, fc="#EEF2FF", ec="#4F46E5", lw=1.3)
+    ax.text(0.075, y - 0.014, "DECISION", fontsize=9.0, fontweight="bold", color="#312E81", va="top")
+    draw_wrapped(
+        ax, 0.075, y - 0.034,
+        "Do NOT scale Night Owl nationally as currently configured, and END the free-delivery promotion immediately. "
+        "Adopt a selective operating model: keep Bengaluru and Mumbai night stores (charging the INR 25 delivery fee), "
+        "and consolidate or pause Hyderabad and Gurugram night operations (83.8% of total night losses).",
+        width=92, fs=8.4, lh=0.0165, color="#0F172A", weight="bold"
+    )
+    y -= 0.118
+
+    kpis = [
+        ("Night CM / Order", "INR -21.52", "vs Day +INR 97.17", "#FEF2F2", "#DC2626"),
+        ("8-Week Night Loss", "-INR 6.32 L", "16 stores x 56 nights", "#FEF2F2", "#DC2626"),
+        ("W16 Exp. Lift", "-0.03%", "from +36.6% in W9 (NS)", "#FFF7ED", "#EA580C"),
+        ("Exp. CM Impact", "-INR 12.48 / user", "p = 4.1e-48 (pre-store)", "#FEF2F2", "#DC2626"),
+    ]
+    kw = 0.21
+    gap = 0.0166
+    for i, (lbl, val, sub, fc, ec) in enumerate(kpis):
+        kx = 0.055 + i * (kw + gap)
+        draw_box(ax, kx, y - 0.068, kw, 0.068, fc=fc, ec=ec, lw=0.9)
+        ax.text(kx + kw/2, y - 0.013, lbl, fontsize=7.5, color="#475569", ha="center", va="top", fontweight="bold")
+        ax.text(kx + kw/2, y - 0.032, val, fontsize=10.8, color=ec, ha="center", va="top", fontweight="bold")
+        ax.text(kx + kw/2, y - 0.053, sub, fontsize=6.8, color="#64748B", ha="center", va="top")
+    y -= 0.088
+
+    ax.text(0.055, y, "THREE PIECES OF EVIDENCE", fontsize=9.8, fontweight="bold", color="#312E81")
+    y -= 0.019
+
+    ev_blocks = [
+        ("1. Fixed store costs push every city negative at night (break-even ~47 orders/store-night).",
+         "Night orders earn +INR 48.71/order before fixed store cost (INR 58 rider vs INR 34 day; AOV INR 475 vs INR 575). "
+         "Spreading INR 2,300/store-night across 896 store-nights (INR 20.61L total) yields INR -21.52/order net. "
+         "Hyderabad (-INR 52.14, 22.6 orders/night) and Gurugram (-INR 50.65, 23.4) drive INR 5.29L (83.8%) of losses, "
+         "while Mumbai (-INR 9.41, 40.1) and Bengaluru (-INR 1.77, 45.0) near break-even. Store SBEN01 is already profitable (+INR 0.25/order)."),
+        ("2. Free delivery decays from +36.6% (W9) to 0% (W16) while destroying margin.",
+         "Across 42,000 randomized users (SRM p=0.339, pre-launch A/A p=0.826, 100% fee compliance), waiving INR 25/order gave "
+         "ZERO conversion lift (21.53% vs 21.18%, p=0.377) and ZERO AOV lift (INR 475.54 vs INR 474.54, p=0.707). "
+         "Order lift averaged +14.85% but fell to +7.5% (W15, p=0.062) and -0.03% (W16, p=0.994), cutting CM by -INR 24.73/order "
+         "(-INR 12.48/assigned user pre-store, p=4.1e-48; total day+night CM -INR 7.47/user, p=0.020)."),
+        ("3. Core night demand is sticky (85.7% repeat) with strong SLAs — and no daytime halo.",
+         "Night customers reorder heavily without subsidies (7,687/8,968 placed 2+ orders). Night on-time % beats day (80.3% vs 66.6%), "
+         "though refund rate is higher (2.72% vs 1.81% of GMV). Night adoption does NOT lift daytime orders "
+         "(DiD: -0.053 day orders/user, p=0.089; randomized experiment: +0.033, p=0.275), so it is not a daytime loss-leader."),
+    ]
+    for title, body in ev_blocks:
+        ax.text(0.055, y, title, fontsize=8.4, fontweight="bold", color="#0F172A", va="top")
+        y -= 0.016
+        y = draw_wrapped(ax, 0.068, y, body, width=106, fs=7.7, lh=0.0142, color="#334155")
+        y -= 0.010
+
+    place_img(fig, FIG_DIR / "fig4_novelty_decay.png", 0.10, y - 0.165, 0.80, 0.160)
+    y -= 0.178
+
+    ax.text(0.055, y, "KEY RISKS, MITIGATIONS & 30-DAY PLAN", fontsize=9.8, fontweight="bold", color="#312E81")
+    y -= 0.017
+    risks = [
+        ("• Consolidation SLA risk:", "Halving Hyderabad & Gurugram from 4 to 2 dark stores doubles density (~45 orders/night) but may widen radius. Monitor delivered_minutes & refunds for 2 weeks; revert if on-time falls below 72%."),
+        ("• Subsidy removal churn:", "Sunset free delivery for the 21,098 treatment users via an INR 599 minimum-order-value (MOV) test rather than blanket free delivery."),
+        ("• Demand drift:", "Stabilized run-rate is ~3,568 orders/week (forecast 3,281–3,436 for W17–W20). Gate any store reopening or new city launch on >= 50 orders/store-night."),
+    ]
+    for lead, txt in risks:
+        y = draw_wrapped(ax, 0.060, y, f"{lead} {txt}", width=106, fs=7.6, lh=0.0138, color="#1E293B")
+        y -= 0.004
+
+    footer(ax, page_label)
+    pdf.savefig(fig)
+    plt.close(fig)
+
 rep_pdf = REPORT / "report.pdf"
 with PdfPages(rep_pdf) as pdf:
-    # --- Page 1: Title + M1 Data Quality + Fig 1 ---
+    # --- Page 1: Strictly 1-Page CFO Memo (included right inside the submitted Report PDF!) ---
+    draw_cfo_memo_page(pdf, page_label="CFO Memo  ·  Page 1 of 7")
+
+    # --- Page 2: Title + M1 Data Quality + Fig 1 ---
     fig, ax = new_page()
     header_bar(ax, "ZIPPTO NIGHT OWL — ANALYTICS REPORT", "Complete Deliverables M1–M7 & Bonus Analyses  ·  SQLite-Verified Q1–Q12 Parity")
 
@@ -245,7 +330,7 @@ with PdfPages(rep_pdf) as pdf:
     y -= 0.014
     y = draw_wrapped(ax, 0.055, y, "Exact reconciliation: 340,249 - 3,702 - 900 - 10,005 - 8,661 = 316,981 clean delivered orders (143,255 pre-launch W1–8; 173,726 since launch W9–16: 29,343 Night / 144,383 Day).", width=106, fs=7.4, lh=0.014, color="#334155", weight="bold")
     place_img(fig, FIG_DIR / "fig1_dq_funnel.png", 0.08, 0.065, 0.84, 0.305)
-    footer(ax, "Page 1 of 6")
+    footer(ax, "Page 2 of 7")
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -274,7 +359,7 @@ with PdfPages(rep_pdf) as pdf:
     ]
     y = draw_table(ax, 0.055, y, [0.13, 0.10, 0.11, 0.11, 0.11, 0.10, 0.10, 0.13], ["City", "Orders", "Ord/St-Nt", "CM Pre-St", "Store/Ord", "CM/Ord", "BE Ord/Nt", "Total 8w CM"], city_ue_rows, fs=6.9, row_h=0.022, header_h=0.024, aligns=["left","right","right","right","right","right","right","right"])
     place_img(fig, FIG_DIR / "fig3_store_cm.png", 0.055, 0.052, 0.89, 0.245)
-    footer(ax, "Page 2 of 6")
+    footer(ax, "Page 3 of 7")
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -301,7 +386,7 @@ with PdfPages(rep_pdf) as pdf:
     draw_box(ax, 0.05, y - 0.066, 0.90, 0.066, fc="#ECFDF5", ec="#10B981", lw=0.9)
     ax.text(0.068, y - 0.015, "SQL PARITY VERIFICATION PASSED", fontsize=8.5, fontweight="bold", color="#065F46", va="top")
     draw_wrapped(ax, 0.068, y - 0.033, "All Q1–Q9 & Q12 queries were executed in SQLite against the cleaned tables and asserted equal to the pandas pipeline outputs to 2–4 decimal places. DuckDB-ready scripts are in sql/01_clean.sql and sql/02_questions.sql.", width=104, fs=7.7, lh=0.0145, color="#064E3B")
-    footer(ax, "Page 3 of 6")
+    footer(ax, "Page 4 of 7")
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -341,7 +426,7 @@ with PdfPages(rep_pdf) as pdf:
         "4) Unit of analysis: clustered at customer level (n=42,000). Decision to end blanket free delivery is robust.",
         width=108, fs=7.4, lh=0.0138, color="#334155"
     )
-    footer(ax, "Page 4 of 6")
+    footer(ax, "Page 5 of 7")
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -382,7 +467,7 @@ with PdfPages(rep_pdf) as pdf:
         ax.text(0.075, y - 0.015, title, fontsize=8.8, fontweight="bold", color=ec, va="top")
         draw_wrapped(ax, 0.075, y - 0.036, body, width=96, fs=8.0, lh=0.016, color="#1E293B")
         y -= bh + 0.022
-    footer(ax, "Page 5 of 6")
+    footer(ax, "Page 6 of 7")
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -433,8 +518,8 @@ with PdfPages(rep_pdf) as pdf:
         "• report/cfo_memo.pdf (1 page) · report/report.pdf (6 pages) · report/walkthrough_qa.md",
         width=98, fs=8.0, lh=0.0155, color="#334155"
     )
-    footer(ax, "Page 6 of 6")
+    footer(ax, "Page 7 of 7")
     pdf.savefig(fig)
     plt.close(fig)
 
-print(f"Created {rep_pdf} ({rep_pdf.stat().st_size:,} bytes, 6 pages)")
+print(f"Created {rep_pdf} ({rep_pdf.stat().st_size:,} bytes, 7 pages incl. 1-page CFO Memo)")
