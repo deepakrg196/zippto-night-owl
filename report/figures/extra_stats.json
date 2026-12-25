@@ -1,0 +1,50 @@
+{
+  "city_x_hour_band": {
+    "00-03 (Night)": {
+      "Bengaluru": -1.77,
+      "Gurugram": -50.65,
+      "Hyderabad": -52.14,
+      "Mumbai": -9.41
+    },
+    "06-11 (Morning)": {
+      "Bengaluru": 97.7,
+      "Gurugram": 98.12,
+      "Hyderabad": 96.94,
+      "Mumbai": 97.62
+    },
+    "12-17 (Afternoon)": {
+      "Bengaluru": 98.93,
+      "Gurugram": 98.86,
+      "Hyderabad": 97.84,
+      "Mumbai": 97.93
+    },
+    "18-21 (Evening)": {
+      "Bengaluru": 97.02,
+      "Gurugram": 98.25,
+      "Hyderabad": 98.24,
+      "Mumbai": 98.07
+    },
+    "22-23 (Late Night)": {
+      "Bengaluru": 88.85,
+      "Gurugram": 90.26,
+      "Hyderabad": 91.37,
+      "Mumbai": 90.41
+    }
+  },
+  "converter_freq_ci": {
+    "diff": 0.39824946579825404,
+    "ci_lo": 0.32914906960900575,
+    "ci_hi": 0.46734986198750234
+  },
+  "ontime_guardrail_ci_pp": {
+    "diff": 0.1044538699272124,
+    "ci_lo": -0.8081127171736263,
+    "ci_hi": 1.017020457028051
+  },
+  "refund_guardrail_ci_pp": {
+    "diff": 0.12936966048746057,
+    "ci_lo": -0.35206574851382305,
+    "ci_hi": 0.6108050694887442
+  },
+  "sqlite_verified": true
+}

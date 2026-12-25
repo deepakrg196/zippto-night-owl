@@ -112,13 +112,31 @@ refund_rate_pct = abs(f["refund_gmv"].sum()) / gross_gmv * 100
 cust_counts = f.groupby("customer_id").size()
 repeat_rate_pct = (cust_counts >= 2).mean() * 100
 
-k1, k2, k3, k4, k5, k6 = st.columns(6)
-k1.metric("Delivered Orders", f"{n_orders:,}")
-k2.metric("Net GMV", f"₹{net_gmv/1e6:.2f}M", f"Refund: {refund_rate_pct:.2f}%")
-k3.metric("AOV (GMV)", f"₹{aov:,.0f}")
-k4.metric("CM / Order", f"₹{cm_per_order:,.2f}", delta=f"Total: ₹{cm_total/1e5:.2f}L", delta_color="normal" if cm_per_order >= 0 else "inverse")
-k5.metric("Repeat Rate", f"{repeat_rate_pct:.1f}%", f"{len(cust_counts):,} users")
-k6.metric("On-Time %", f"{on_time_pct:.1f}%", "≤ promised min")
+# Subtle responsive CSS so KPI cards & charts never truncate on laptops or narrow screens
+st.markdown(
+    """
+    <style>
+    div[data-testid="stMetric"] {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px 14px;
+    }
+    div[data-testid="stMetricValue"] { font-size: 1.45rem !important; }
+    div[data-testid="stMetricLabel"] { font-size: 0.85rem !important; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+r1c1, r1c2, r1c3 = st.columns(3)
+r1c1.metric("Delivered Orders", f"{n_orders:,}")
+r1c2.metric("Net GMV", f"₹{net_gmv/1e6:.2f}M", f"Refund: {refund_rate_pct:.2f}%")
+r1c3.metric("AOV (GMV)", f"₹{aov:,.0f}")
+r2c1, r2c2, r2c3 = st.columns(3)
+r2c1.metric("CM / Order", f"₹{cm_per_order:,.2f}", delta=f"Total: ₹{cm_total/1e5:.2f}L", delta_color="normal" if cm_per_order >= 0 else "inverse")
+r2c2.metric("Repeat Rate", f"{repeat_rate_pct:.1f}%", f"{len(cust_counts):,} users")
+r2c3.metric("On-Time %", f"{on_time_pct:.1f}%", "≤ promised min")
 
 # -----------------------------------------------------------------------------
 # Tabs
@@ -244,11 +262,13 @@ with tab2:
 # === TAB 3: EXPERIMENT READOUT ===
 with tab3:
     st.subheader("Free Delivery vs Control — Experiment Readout (Weeks 9–16, ITT)")
-    e1, e2, e3, e4 = st.columns(4)
-    e1.metric("SRM Check (50/50)", f"p = {results['srm']['p']:.3f}", "✅ Pass (Balanced)")
-    e2.metric("City Balance", f"p = {results['balance']['city_p']:.3f}", "✅ Pass")
-    e3.metric("Pre-Launch A/A (Orders)", f"p = {results['aa_check']['orders_p']:.3f}", "✅ Pass")
-    e4.metric("Signup Tenure Balance", f"p = {results['balance']['tenure_p']:.4f}", "⚠️ −2.95 days (1.1%)")
+    st.caption("ℹ️ Global Intent-to-Treat readout across all 42,000 assigned users (Weeks 9–16). Experiment tables below are intentionally held global for statistical validity; see the city breakdown chart for heterogeneity.")
+    d1, d2 = st.columns(2)
+    d1.metric("SRM Check (50/50)", f"p = {results['srm']['p']:.3f}", "✅ Pass (Balanced)")
+    d2.metric("City Balance", f"p = {results['balance']['city_p']:.3f}", "✅ Pass")
+    d3, d4 = st.columns(2)
+    d3.metric("Pre-Launch A/A (Orders)", f"p = {results['aa_check']['orders_p']:.3f}", "✅ Pass")
+    d4.metric("Signup Tenure Balance", f"p = {results['balance']['tenure_p']:.4f}", "⚠️ −2.95 days (1.1%)")
 
     st.markdown("#### Headline vs Margin Reality (Customer-Level ITT)")
     exp_rows = []
@@ -288,7 +308,7 @@ with tab3:
     fig_nov.add_bar(x=novelty["week"], y=novelty["lift_pct"], marker_color=["#10B981" if p < 0.05 else "#9CA3AF" for p in novelty["p"]], name="% Lift")
     fig_nov.add_hline(y=0, line_color="#111827")
     fig_nov.update_layout(
-        title="Novelty Effect: Weekly % Lift in Night Orders/User (W9 → W16)",
+        title="Novelty Decay: Weekly Lift % (W9→W16)",
         xaxis_title="Week", yaxis_title="Lift (%) — Green = p < 0.05",
     )
     c_nov.plotly_chart(fig_nov, use_container_width=True)
@@ -296,8 +316,8 @@ with tab3:
     fig_ce = px.bar(
         city_exp, x="city", y="lift_pct", color="cm_diff_per_user",
         color_continuous_scale="Reds_r",
-        title="Order Lift % vs Margin Loss/User by City",
-        labels={"lift_pct": "Night Order Lift (%)", "cm_diff_per_user": "CM Diff / User (₹)"},
+        title="Lift % vs CM Loss / User by City",
+        labels={"lift_pct": "Night Order Lift (%)", "cm_diff_per_user": "CM Δ (₹)"},
     )
     c_cty.plotly_chart(fig_ce, use_container_width=True)
     st.error("🚨 **Key Finding:** The +14.85% average lift completely **decayed to −0.03% by Week 16** (p = 0.994), while costing **−₹24.73/order** (−₹12.48/user) in waived delivery fees with **zero conversion or AOV lift**.")
@@ -354,7 +374,7 @@ with tab5:
 # === TAB 6: ASK THE DATA CHAT ===
 with tab6:
     st.subheader("💬 Ask the Data (Verified Local Analytics Assistant)")
-    st.caption("Ask about orders, GMV, AOV, margin, on-time %, refunds, cities, repeat rate, experiment lift, or data cleaning — returns exact computed answers and the matching SQL.")
+    st.caption("Transparent rule/intent-based local assistant (no external LLM API key required, zero hallucination risk). Returns exact pre-verified metrics and matching SQL.")
 
     sample_qs = [
         "Which city has the worst night margin?",

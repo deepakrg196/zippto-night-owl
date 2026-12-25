@@ -1,7 +1,7 @@
 # Zippto Night Owl — Complete Analytics Report
 
 **Dataset:** `zippto_night_owl_v1.1.zip` (16 weeks: 3 Aug 2026 – 22 Nov 2026 IST; night launch Week 9: 28 Sep 2026 00:00 IST)  
-**Code & SQL:** `sql/01_clean.sql`, `sql/02_questions.sql`, `notebooks/clean_data.py`, `notebooks/run_analysis.py`
+**Code & SQL:** `sql/01_clean.sql`, `sql/02_questions.sql`, `notebooks/clean_data.py`, `notebooks/run_analysis.py` · **SQL Parity:** All Q1–Q9 & Q12 queries executed and verified via SQLite against Python results (exact match to 2–4 decimals).
 
 ---
 
@@ -17,6 +17,8 @@
 | 6 | Cancelled orders | `status = 'CANCELLED'`, null `delivered_minutes` | **8,793** raw (**8,661** clean) | Excluded non-delivered orders. | 325,642 → **316,981 DELIVERED** |
 
 **Exact reconciliation check:** `340,249 − 3,702 − 900 − 10,005 − 8,661 = 316,981` cleaned delivered orders (143,255 pre-launch Weeks 1–8; 173,726 since launch Weeks 9–16: 29,343 Night / 144,383 Day).
+
+![Data Cleaning Funnel](figures/fig1_dq_funnel.png)
 
 ---
 
@@ -44,6 +46,8 @@ Night store cost = **16 night-enabled stores × 56 nights × ₹2,300 = ₹20,60
 
 *(Sensitivity: deducting 22% of refunded GMV shifts Night CM/order to **−₹24.36** and Day to **+₹94.88**.)*
 
+![Contribution Margin Waterfall](figures/fig2_unit_econ_waterfall.png)
+
 ### By Hour Band (Since Launch)
 | Hour Band | Orders | AOV (₹) | Net Rev (₹) | Rider (₹) | Store (₹) | CM / Order (₹) | On-Time % | Refund % |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -63,7 +67,17 @@ Night store cost = **16 night-enabled stores × 56 nights × ₹2,300 = ₹20,60
 | **Mumbai** | 8,973 | 40.06 | +₹48.01 | ₹57.42 | **−₹9.41** | 47.9 | −₹84,422 |
 | **Bengaluru** | 10,070 | 44.96 | +₹49.39 | ₹51.16 | **−₹1.77** | 46.6 | −₹17,816 |
 
+### City × Hour Band Contribution Margin (₹ / Order, Since Launch)
+| City | 00–03 (Night) | 06–11 (Morning) | 12–17 (Afternoon) | 18–21 (Evening) | 22–23 (Late Night) |
+|---|---:|---:|---:|---:|---:|
+| Bengaluru | **−₹1.77** | +₹97.70 | +₹98.93 | +₹97.02 | +₹88.85 |
+| Mumbai | **−₹9.41** | +₹97.62 | +₹97.93 | +₹98.07 | +₹90.41 |
+| Gurugram | **−₹50.65** | +₹98.12 | +₹98.86 | +₹98.25 | +₹90.26 |
+| Hyderabad | **−₹52.14** | +₹96.94 | +₹97.84 | +₹98.24 | +₹91.37 |
+
 **Conclusion:** Night orders are **NOT margin-positive overall (−₹21.52/order, −₹6,31,514 total)**, and all 4 cities are currently negative. **One individual store (`SBEN01` in Bengaluru)** crossed break-even at **+₹0.25/order** (`+₹636.62` total, 46.21 orders/night).
+
+![Store-Level Night CM](figures/fig3_store_cm.png)
 
 ---
 
@@ -105,25 +119,34 @@ Full executable DuckDB queries are in `sql/02_questions.sql`.
 | Night GMV / User (₹) | 355.09 | 308.51 | +46.57 [+32.03, +61.11] | +15.10% | 3.44e-10 |
 | **Night CM pre-store / User (₹)** | **27.82** | **40.30** | **−12.48 [−14.16, −10.80]** | **−30.96%** | **4.11e-48** |
 | Night AOV (cond., ₹) | 475.54 | 474.54 | +0.99 [−4.19, +6.18] | +0.21% | 0.707 |
-| Night Orders / Converter (cond.) | 3.4685 | 3.0703 | +0.3982 | +12.97% | 1.37e-29 |
+| Night Orders / Converter (cond.) | 3.4685 | 3.0703 | +0.3982 [+0.3291, +0.4673] | +12.97% | 1.37e-29 |
 | Day Orders / User (guardrail) | 3.4539 | 3.4213 | +0.0326 [−0.0260, +0.0912] | +0.95% | 0.275 |
 | Total CM pre-store / User (₹) | 364.37 | 371.84 | −7.47 [−13.77, −1.16] | −2.01% | 0.020 |
-| Night On-Time % (guardrail) | 80.36% | 80.26% | +0.10 pp | — | 0.823 |
-| Night Refund Count % (guardrail) | 4.68% | 4.56% | +0.13 pp | — | 0.599 |
+| Night On-Time % (guardrail) | 80.36% | 80.26% | +0.10 pp [−0.81, +1.02] | — | 0.823 |
+| Night Refund Count % (guardrail) | 4.68% | 4.56% | +0.13 pp [−0.35, +0.61] | — | 0.599 |
 
 ### Novelty Effect Check (Weeks 9–16)
-| Week | Free Delivery OPU | Control OPU | Lift % | p-value |
+| Week | Free Delivery OPU | Control OPU | Lift % [95% CI] | p-value |
 |---:|---:|---:|---:|---:|
-| 9 | 0.1084 | 0.0794 | **+36.57%** | <0.0001 |
-| 10 | 0.1003 | 0.0789 | **+27.19%** | <0.0001 |
-| 11 | 0.0954 | 0.0851 | +12.05% | 0.0023 |
-| 12 | 0.0904 | 0.0790 | +14.42% | 0.0004 |
-| 13 | 0.0883 | 0.0801 | +10.19% | 0.0112 |
-| 14 | 0.0917 | 0.0815 | +12.51% | 0.0017 |
-| 15 | 0.0880 | 0.0819 | +7.47% | 0.0619 (NS) |
-| **16** | **0.0842** | **0.0843** | **−0.03%** | **0.9940 (NS)** |
+| 9 | 0.1084 | 0.0794 | **+36.57%** [+28.0, +45.1] | <0.0001 |
+| 10 | 0.1003 | 0.0789 | **+27.19%** [+18.9, +35.5] | <0.0001 |
+| 11 | 0.0954 | 0.0851 | +12.05% [+4.3, +19.8] | 0.0023 |
+| 12 | 0.0904 | 0.0790 | +14.42% [+6.5, +22.4] | 0.0004 |
+| 13 | 0.0883 | 0.0801 | +10.19% [+2.3, +18.1] | 0.0112 |
+| 14 | 0.0917 | 0.0815 | +12.51% [+4.7, +20.3] | 0.0017 |
+| 15 | 0.0880 | 0.0819 | +7.47% [−0.4, +15.3] | 0.0619 (NS) |
+| **16** | **0.0842** | **0.0843** | **−0.03%** [−7.5, +7.4] | **0.9940 (NS)** |
 
 Linear trend: **−4.26 pp/week** — the entire free-delivery lift evaporates completely by Week 16.
+
+![Experiment Novelty Effect](figures/fig4_novelty_decay.png)
+
+### Could the Experiment Result Be Wrong?
+1. **Novelty vs true long-run effect:** The 8-week average (+14.85%) hides decay to −0.03% by W16. Long-run steady-state lift may be near zero (or slightly negative after removing subsidy).
+2. **Signup tenure imbalance:** Minor −2.95-day (1.1%) difference (`p = 0.0088`), though pre-launch orders (`p = 0.826`) and GMV (`p = 0.534`) match closely.
+3. **Rider-pool spillover (SUTVA):** Both arms share store riders; negligible operational impact observed (on-time `80.36%` vs `80.26%`, `p = 0.823`).
+4. **AOV selection bias:** AOV is conditional on converting; low conversion delta (`+0.35 pp`, `p = 0.377`) limits bias.
+5. **Robustness:** Variance is clustered at the **customer level** (`n = 42,000`). Waiving ₹25/order hits CM/order by **−₹24.73**, so the recommendation to stop blanket free delivery remains robust.
 
 ---
 
@@ -148,4 +171,4 @@ Linear trend: **−4.26 pp/week** — the entire free-delivery lift evaporates c
    - **Stabilized run-rate (W12–16):** ~**3,568 orders/week** (~31.9 orders/store-night).  
    - **OLS trend forecast (−51.6 orders/week):** W17 = 3,436 [3,162–3,710], W18 = 3,384 [3,091–3,678], W19 = 3,332 [3,017–3,648], W20 = 3,281 [2,942–3,620].
 
-3. **"Ask the Data" Chat:** Implemented in Tab 6 of `dashboard/app.py` with transparent SQL display and zero external API keys required.
+3. **"Ask the Data" Chat:** Implemented in Tab 6 of `dashboard/app.py` as a transparent, rule/intent-based verified local assistant (zero external API keys, zero hallucination risk, displays the exact SQL query behind every answer).
