@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Secrets
+.env
+
+# Large raw data (remove this line if you want raw CSVs committed; orders.csv is ~37 MB)
+data/raw/orders.csv
