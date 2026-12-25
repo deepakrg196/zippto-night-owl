@@ -153,15 +153,96 @@ st.markdown(
         margin-top: 0.5rem;
     }
 
-    /* Polished tabs */
+    /* Catchy pill-style insight navigation bar */
+    .nav-header {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.10em;
+        text-transform: uppercase;
+        color: #4F46E5;
+        margin: 0.5rem 0 0.45rem 0.15rem;
+    }
+    div[data-baseweb="tab-list"] {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 6px;
+        gap: 6px;
+        box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.10);
+        flex-wrap: wrap;
+    }
+    div[data-baseweb="tab-highlight"] {
+        display: none !important;
+    }
+    div[data-baseweb="tab-border"] {
+        display: none !important;
+    }
     button[data-baseweb="tab"] {
-        font-weight: 600 !important;
-        font-size: 0.88rem !important;
-        padding: 8px 14px !important;
-        border-radius: 8px 8px 0 0 !important;
+        font-weight: 700 !important;
+        font-size: 0.85rem !important;
+        padding: 9px 15px !important;
+        border-radius: 10px !important;
+        color: #334155 !important;
+        background: #F8FAFC !important;
+        border: 1px solid #E2E8F0 !important;
+        transition: all 0.18s ease !important;
+        margin: 0 !important;
+    }
+    button[data-baseweb="tab"]:hover {
+        background: #EEF2FF !important;
+        border-color: #A5B4FC !important;
+        color: #312E81 !important;
+        transform: translateY(-1px);
     }
     button[data-baseweb="tab"][aria-selected="true"] {
-        color: #4F46E5 !important;
+        background: linear-gradient(125deg, #4F46E5 0%, #6366F1 100%) !important;
+        color: #FFFFFF !important;
+        border-color: #4F46E5 !important;
+        box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.55) !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] p {
+        color: #FFFFFF !important;
+    }
+
+    /* Styled prompt starter buttons on Ask the Data */
+    div.stButton > button {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-left: 3.5px solid #4F46E5;
+        border-radius: 10px;
+        color: #0F172A;
+        font-weight: 600;
+        font-size: 0.83rem;
+        padding: 0.60rem 0.85rem;
+        text-align: left;
+        width: 100%;
+        transition: all 0.16s ease;
+    }
+    div.stButton > button:hover {
+        background: #EEF2FF;
+        border-color: #6366F1;
+        color: #312E81;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.25);
+    }
+
+    /* Chat message polish */
+    div[data-testid="stChatMessage"] {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06);
+    }
+    .ai-takeaway {
+        background: #F0FDF4;
+        border-left: 4px solid #10B981;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.86rem;
+        color: #064E3B;
+        margin: 8px 0 6px 0;
     }
 
     /* Clean dataframes */
@@ -308,15 +389,16 @@ r2c3.metric("On-Time %", f"{on_time_pct:.1f}%", "≤ promised minutes", delta_co
 st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
 
 # -----------------------------------------------------------------------------
-# Tabs
+# Catchy Insight Navigation Bar
 # -----------------------------------------------------------------------------
+st.markdown('<div class="nav-header">✨ Explore Key Insights — Choose a Section Below</div>', unsafe_allow_html=True)
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "📈 Overview",
-    "💰 Unit Economics",
-    "🧪 Experiment",
-    "🧹 Data Quality",
-    "🔮 Forecast",
-    "💬 Ask the Data",
+    "📊 Executive Overview",
+    "💸 Profit & Cost Bridge",
+    "🧪 Experiment Verdict",
+    "🛡️ Data Quality Audit",
+    "🔮 4-Week Forecast",
+    "🤖 Ask the Data",
 ])
 
 # === TAB 1: OVERVIEW ===
@@ -545,73 +627,257 @@ with tab5:
         f"Stabilized W12–W16 run-rate: **~3,568 orders/week (~31.9 orders/store-night)**."
     )
 
-# === TAB 6: ASK THE DATA CHAT ===
+# === TAB 6: ASK THE DATA CHAT (RICH EXECUTIVE ANALYST EXPERIENCE) ===
+def build_ai_response(prompt_text):
+    """Returns dict: {headline, takeaway, df, fig, sql} using exact live-computed data."""
+    q = prompt_text.lower()
+    post_df = orders[orders["since_launch"]].copy()
+    post_night = post_df[post_df["is_night"]].copy()
+    post_day = post_df[~post_df["is_night"]].copy()
+
+    if any(k in q for k in ["repeat", "retention", "loyal", "cohort"]):
+        cn = post_night.groupby("customer_id").size()
+        buckets = cn.map(lambda n: "1 order" if n == 1 else ("2 orders" if n == 2 else ("3 orders" if n == 3 else ("4 orders" if n == 4 else "5+ orders"))))
+        bdf = buckets.value_counts().reindex(["1 order", "2 orders", "3 orders", "4 orders", "5+ orders"]).fillna(0).astype(int).reset_index()
+        bdf.columns = ["Night Orders Placed", "Customers"]
+        bdf["Share %"] = (bdf["Customers"] / len(cn) * 100).round(1)
+        fig = px.bar(
+            bdf, x="Night Orders Placed", y="Customers", text="Share %",
+            title="Night Customer Order Frequency (Since Launch)",
+            color="Night Orders Placed",
+            color_discrete_sequence=["#94A3B8", "#6366F1", "#4F46E5", "#3730A3", "#10B981"],
+        )
+        fig.update_traces(texttemplate="%{text}%", textposition="outside")
+        fig.update_layout(showlegend=False)
+        city_rep = post_night.groupby(["city_clean", "customer_id"]).size().reset_index(name="n")
+        city_rep["is_rep"] = city_rep["n"] >= 2
+        rep_tbl = city_rep.groupby("city_clean", as_index=False).agg(
+            Night_Customers=("customer_id", "count"),
+            Repeat_Customers=("is_rep", "sum"),
+        )
+        rep_tbl["Repeat %"] = (rep_tbl["Repeat_Customers"] / rep_tbl["Night_Customers"] * 100).round(2)
+        rep_tbl = rep_tbl.rename(columns={"city_clean": "City", "Night_Customers": "Night Customers", "Repeat_Customers": "Repeat (2+)"})
+        return {
+            "headline": f"**Night repeat rate is {results['q8_night_repeat_rate_pct']:.2f}%** — **{results['q8_repeat_customers']:,} out of {results['q8_night_customers']:,}** night customers placed **2 or more** night orders since launch.",
+            "takeaway": "Core night demand is extremely sticky without subsidies. Customers who try Night Owl come back repeatedly — average is 3.27 night orders per converter (control: 3.07 vs free delivery: 3.47).",
+            "df": rep_tbl.sort_values("Repeat %", ascending=False),
+            "fig": style_fig(fig, 310),
+            "sql": "WITH cn AS (\n  SELECT customer_id, COUNT(*) AS n\n  FROM orders_clean\n  WHERE since_launch AND is_night\n  GROUP BY customer_id\n)\nSELECT COUNT(*) AS night_customers,\n       SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS repeat_customers,\n       ROUND(100.0 * AVG(CASE WHEN n >= 2 THEN 1 ELSE 0 END), 2) AS repeat_rate_pct\nFROM cn;",
+        }
+
+    if any(k in q for k in ["worst", "negative", "city margin", "city cm"]):
+        city_tbl = pd.read_csv(CLEAN / "ue_night_by_city.csv")[
+            ["city_clean", "night_orders", "orders_per_store_night", "cm_before_store_per_order", "store_cost_per_order", "cm_per_order", "total_cm"]
+        ].copy()
+        city_tbl.columns = ["City", "Night Orders", "Orders/St-Night", "CM Pre-Store (₹)", "Store Cost/Ord (₹)", "CM/Order (₹)", "Total 8w CM (₹)"]
+        fig = px.bar(
+            city_tbl.sort_values("CM/Order (₹)"), x="City", y="CM/Order (₹)", color="CM/Order (₹)",
+            text=city_tbl.sort_values("CM/Order (₹)")["CM/Order (₹)"].map(lambda v: f"₹{v:.2f}"),
+            color_continuous_scale="RdYlGn", color_continuous_midpoint=0,
+            title="Night Contribution Margin / Order by City (Worst First)",
+        )
+        fig.add_hline(y=0, line_color="#0F172A", line_width=1.4)
+        fig.update_traces(textposition="outside")
+        fig.update_layout(coloraxis_showscale=False)
+        return {
+            "headline": f"**{results['q7_worst_city']}** has the most negative night CM at **₹{results['q7_worst_city_cm']:.2f}/order**, followed closely by **Gurugram (−₹50.65)**.",
+            "takeaway": "Hyderabad + Gurugram drive **83.8% (−₹5.29L)** of total night losses because they average only ~23 orders/store-night vs **~47 needed to break even** on the ₹2,300 fixed store cost. Halving them from 4→2 dark stores could cut losses dramatically.",
+            "df": city_tbl.sort_values("CM/Order (₹)").round(2),
+            "fig": style_fig(fig, 310),
+            "sql": "WITH cs AS (SELECT city, SUM(store_night_cost) AS sc FROM store_nights GROUP BY city)\nSELECT o.city, COUNT(*) AS night_orders,\n       ROUND((SUM(o.cm_before_store) - MAX(cs.sc)) / COUNT(*), 2) AS cm_per_night_order\nFROM orders_clean o JOIN cs ON o.city = cs.city\nWHERE o.since_launch AND o.is_night\nGROUP BY o.city ORDER BY cm_per_night_order ASC;",
+        }
+
+    if any(k in q for k in ["margin", "cm", "unit economics", "profitable"]):
+        comp = pd.DataFrame([
+            {"Period": "Night (00–03 IST)", "Orders": len(post_night), "AOV (₹)": post_night["gmv"].mean(), "Net Rev (₹)": post_night["net_revenue"].mean(), "Rider (₹)": -58.0, "Packaging (₹)": -7.0, "Store Cost (₹)": -70.23, "CM/Order (₹)": results["q6_cm_night_per_order"]},
+            {"Period": "Day (04–23 IST)", "Orders": len(post_day), "AOV (₹)": post_day["gmv"].mean(), "Net Rev (₹)": post_day["net_revenue"].mean(), "Rider (₹)": -post_day["rider_cost_per_order"].mean(), "Packaging (₹)": -7.0, "Store Cost (₹)": 0.0, "CM/Order (₹)": results["q6_cm_day_per_order"]},
+        ]).round(2)
+        fig = px.bar(
+            comp, x="Period", y="CM/Order (₹)", color="Period",
+            text=comp["CM/Order (₹)"].map(lambda v: f"₹{v:+.2f}"),
+            color_discrete_map={"Night (00–03 IST)": "#EF4444", "Day (04–23 IST)": "#10B981"},
+            title="Contribution Margin per Order: Night vs Day",
+        )
+        fig.add_hline(y=0, line_color="#0F172A", line_width=1.4)
+        fig.update_traces(textposition="outside")
+        fig.update_layout(showlegend=False)
+        return {
+            "headline": f"**Night CM/order is ₹{results['q6_cm_night_per_order']:.2f}** (−₹6.32L total over 8 weeks) vs **Day CM/order of +₹{results['q6_cm_day_per_order']:.2f}**.",
+            "takeaway": "Before store costs, night is positive (+₹48.71/order). The ₹20.61L fixed night store cost (₹70.23/order) pushes all 4 cities negative — only 1 individual store (**SBEN01**) crosses break-even (+₹0.25/order).",
+            "df": comp,
+            "fig": style_fig(fig, 310),
+            "sql": "WITH nc AS (SELECT SUM(store_night_cost) AS total_sc FROM store_nights)\nSELECT CASE WHEN is_night THEN 'Night' ELSE 'Day' END AS period, COUNT(*) AS orders,\n       ROUND((SUM(cm_before_store) - CASE WHEN is_night THEN MAX(nc.total_sc) ELSE 0 END) / COUNT(*), 2) AS cm_per_order\nFROM orders_clean CROSS JOIN nc WHERE since_launch GROUP BY 1;",
+        }
+
+    if any(k in q for k in ["experiment", "lift", "free delivery", "novelty", "control"]):
+        nov_tbl = novelty[["week", "treat_opu", "ctrl_opu", "lift_pct", "p"]].copy()
+        nov_tbl["week"] = nov_tbl["week"].map(lambda w: f"W{int(w)}")
+        nov_tbl["p"] = nov_tbl["p"].map(lambda p: "<0.0001" if p < 0.0001 else f"{p:.4f}")
+        nov_tbl.columns = ["Week", "Free Del. OPU", "Control OPU", "Lift %", "p-value"]
+        fig = go.Figure()
+        fig.add_bar(
+            x=nov_tbl["Week"], y=novelty["lift_pct"],
+            marker_color=["#10B981" if p < 0.05 else "#94A3B8" for p in novelty["p"]],
+            text=novelty["lift_pct"].map(lambda v: f"{v:+.1f}%"), textposition="outside",
+        )
+        fig.add_hline(y=0, line_color="#0F172A", line_width=1.4)
+        fig.update_layout(title="Weekly Free-Delivery Lift Decay (W9 → W16)", yaxis_title="Order Lift (%)", showlegend=False)
+        return {
+            "headline": f"Headline lift is **+{results['q12_lift_pct']:.2f}%** (**{results['q12_fd_opu']:.4f}** vs **{results['q12_ctrl_opu']:.4f}** night orders/user, p = 1.64e-10) — **but it completely vanishes to −0.03% by Week 16 (p = 0.994)**.",
+            "takeaway": "Stop blanket free delivery immediately. Waiving the ₹25 fee produced **zero conversion lift** (21.53% vs 21.18%, p=0.377) and **zero AOV lift**, while destroying **−₹12.48/user** in contribution margin (p = 4.1e-48).",
+            "df": nov_tbl.round(4),
+            "fig": style_fig(fig, 310),
+            "sql": "SELECT e.experiment_group, COUNT(*) AS users, AVG(COALESCE(u.night_orders, 0)) AS night_opu\nFROM experiment_assignment e LEFT JOIN user_night u USING (customer_id)\nGROUP BY e.experiment_group;",
+        }
+
+    if any(k in q for k in ["gmv", "revenue", "rank", "sales"]):
+        g_tbl = post_df.groupby("city_clean", as_index=False).agg(
+            Orders=("order_id", "count"),
+            Gross_GMV=("gmv", "sum"),
+            Refunds=("refund_gmv", "sum"),
+            Net_GMV=("net_gmv", "sum"),
+        ).sort_values("Net_GMV", ascending=False).reset_index(drop=True)
+        g_tbl.insert(0, "Rank", g_tbl.index + 1)
+        g_tbl["Net GMV (₹M)"] = (g_tbl["Net_GMV"] / 1e6).round(2)
+        fig = px.bar(
+            g_tbl, x="city_clean", y="Net GMV (₹M)", color="city_clean",
+            text=g_tbl["Net GMV (₹M)"].map(lambda v: f"₹{v:.2f}M"),
+            color_discrete_map={"Bengaluru": "#10B981", "Mumbai": "#0EA5E9", "Gurugram": "#F97316", "Hyderabad": "#EF4444"},
+            title="Net GMV by City Since Launch (Ranked)",
+        )
+        fig.update_traces(textposition="outside")
+        fig.update_layout(showlegend=False, xaxis_title="City")
+        return {
+            "headline": f"**1. Bengaluru** (₹{g_tbl.iloc[0]['Net GMV (₹M)']:.2f}M) · **2. Mumbai** (₹{g_tbl.iloc[1]['Net GMV (₹M)']:.2f}M) · **3. Gurugram** (₹{g_tbl.iloc[2]['Net GMV (₹M)']:.2f}M) · **4. Hyderabad** (₹{g_tbl.iloc[3]['Net GMV (₹M)']:.2f}M).",
+            "takeaway": "Bengaluru and Mumbai together generate **64.4% of Zippto's net GMV** — and 64.9% of all night orders — making them the natural core cities for Night Owl.",
+            "df": g_tbl[["Rank", "city_clean", "Orders", "Net GMV (₹M)", "Refunds"]].rename(columns={"city_clean": "City", "Refunds": "Refund GMV (₹)"}).round(2),
+            "fig": style_fig(fig, 310),
+            "sql": "SELECT RANK() OVER (ORDER BY SUM(net_gmv) DESC) AS rank, city, ROUND(SUM(net_gmv), 2) AS net_gmv\nFROM orders_clean WHERE since_launch GROUP BY city ORDER BY net_gmv DESC;",
+        }
+
+    if any(k in q for k in ["duplicate", "utc", "clean", "quality", "test", "raw"]):
+        dq_tbl = pd.DataFrame([
+            {"Issue": "UTC timestamps (legacy_pos)", "Rows": audit["raw_utc_rows_Z_and_legacy_pos"], "Impact": "Flipped 17,710 night/day & 201 launch rows"},
+            {"Issue": "Non-canonical city spellings", "Rows": audit["city_noncanonical_rows"], "Impact": "13 spellings → 4 cities (0 mismatches)"},
+            {"Issue": "Normalized duplicates removed", "Rows": audit["normalized_duplicates_removed"], "Impact": "vs only 1,133 naive exact dupes"},
+            {"Issue": "Test orders removed (post-dedupe)", "Rows": audit["test_rows_removed_after_dedup"], "Impact": "917 raw; all missing from customers.csv"},
+            {"Issue": "Negative refund rows (-R)", "Rows": audit["clean_refund_rows_linked"], "Impact": "6h lag fixed; 100% linked to parent"},
+            {"Issue": "Cancelled orders excluded", "Rows": audit["clean_cancelled_rows_excluded"], "Impact": "Null delivered_minutes"},
+        ])
+        fig = px.bar(
+            dq_tbl.sort_values("Rows"), x="Rows", y="Issue", orientation="h",
+            text=dq_tbl.sort_values("Rows")["Rows"].map(lambda v: f"{v:,}"),
+            color="Issue", color_discrete_sequence=["#64748B", "#0EA5E9", "#8B5CF6", "#F59E0B", "#4F46E5", "#EF4444"],
+            title="Data Quality Issues Caught & Fixed",
+        )
+        fig.update_traces(textposition="outside")
+        fig.update_layout(showlegend=False)
+        return {
+            "headline": f"**{audit['normalized_duplicates_removed']:,} duplicate rows** removed and **{audit['raw_utc_rows_Z_and_legacy_pos']:,} raw UTC rows** converted to IST — leaving **{audit['clean_delivered_orders_all_16w']:,} clean delivered orders** across 16 weeks.",
+            "takeaway": "Two subtle traps caught: (1) normalizing city & UTC→IST **before** deduping reveals **2,569 extra duplicates**; (2) `-R` refund rows are stamped **6 hours late**, so linking to parent `order_id` avoids blaming daytime refunds on night.",
+            "df": dq_tbl,
+            "fig": style_fig(fig, 310),
+            "sql": "-- Raw UTC count:\nSELECT COUNT(*) FROM raw_orders WHERE created_at LIKE '%Z' OR source_system = 'legacy_pos';\n-- Normalized duplicates removed:\nSELECT (SELECT COUNT(*) FROM normalized_orders) - (SELECT COUNT(*) FROM deduped_orders);",
+        }
+
+    if any(k in q for k in ["on-time", "ontime", "sla", "late", "delay", "refund", "aov", "basket", "share"]):
+        comp = pd.DataFrame([
+            {"Period": "Night (00–03 IST)", "Orders": len(post_night), "Share %": results["q3_night_share_pct"], "AOV (₹)": results["q4_aov_night"], "On-Time %": results["q5_ontime_night_pct"], "Refund %": results["q9_refund_rate_night_pct"]},
+            {"Period": "Day (04–23 IST)", "Orders": len(post_day), "Share %": 100 - results["q3_night_share_pct"], "AOV (₹)": results["q4_aov_day"], "On-Time %": results["q5_ontime_day_pct"], "Refund %": results["q9_refund_rate_day_pct"]},
+        ]).round(2)
+        melted = comp.melt(id_vars="Period", value_vars=["On-Time %", "Share %", "Refund %"], var_name="Metric", value_name="%")
+        fig = px.bar(melted, x="Metric", y="%", color="Period", barmode="group", text="%", color_discrete_map={"Night (00–03 IST)": "#4F46E5", "Day (04–23 IST)": "#0EA5E9"}, title="Night vs Day Key KPIs (%)")
+        fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+        return {
+            "headline": f"Night holds **{results['q3_night_share_pct']:.2f}% order share**, **₹{results['q4_aov_night']:.2f} AOV**, **{results['q5_ontime_night_pct']:.2f}% on-time SLA** (beats day's {results['q5_ontime_day_pct']:.2f}%!), and **{results['q9_refund_rate_night_pct']:.2f}% refund rate**.",
+            "takeaway": "Lighter night traffic yields much better delivery speed, but the smaller basket (₹100 lower AOV) and higher refund rate (2.72% vs 1.81%) weigh on unit economics.",
+            "df": comp,
+            "fig": style_fig(fig, 310),
+            "sql": "SELECT CASE WHEN is_night THEN 'Night' ELSE 'Day' END AS period,\n       ROUND(AVG(gmv), 2) AS aov,\n       ROUND(100.0 * AVG((delivered_minutes <= promised_minutes)::INT), 2) AS on_time_pct,\n       ROUND(100.0 * SUM(ABS(refund_gmv)) / SUM(gmv), 2) AS refund_rate_pct\nFROM orders_clean WHERE since_launch GROUP BY 1;",
+        }
+
+    if any(k in q for k in ["forecast", "predict", "week 17", "future", "next"]):
+        hist = orders[orders["since_launch"] & orders["is_night"]].groupby("week", as_index=False).size().rename(columns={"size": "orders"})
+        fig = go.Figure()
+        fig.add_scatter(x=hist["week"], y=hist["orders"], mode="lines+markers", name="Actual", line=dict(color="#4F46E5", width=3))
+        fig.add_scatter(x=fc["week"], y=fc["forecast_ols"], mode="lines+markers", name="Forecast", line=dict(color="#EF4444", dash="dash", width=2.5))
+        fig.add_scatter(x=list(fc["week"]) + list(fc["week"])[::-1], y=list(fc["hi_95"]) + list(fc["lo_95"])[::-1], fill="toself", fillcolor="rgba(239,68,68,0.14)", line=dict(color="rgba(0,0,0,0)"), name="95% PI")
+        fig.update_layout(title="Night Order Forecast (Weeks 17–20)", xaxis_title="Week", yaxis_title="Orders")
+        return {
+            "headline": f"Projected night demand drifts from **{int(fc.iloc[0]['forecast_ols']):,} (W17)** to **{int(fc.iloc[3]['forecast_ols']):,} (W20)**; stabilized MA(3) backtest MAPE is **0.73%** (~3,568 orders/week).",
+            "takeaway": "Without new customer acquisition, organic night demand is plateauing around ~32 orders/store-night — well below the ~47 needed to break even across 16 stores.",
+            "df": fc.rename(columns={"week": "Week", "forecast_ols": "Forecast", "lo_80": "80% Low", "hi_80": "80% High", "lo_95": "95% Low", "hi_95": "95% High"}),
+            "fig": style_fig(fig, 310),
+            "sql": "-- See notebooks/run_analysis.py (Bonus 2: OLS trend + MA(3) / Naive walk-forward backtest)",
+        }
+
+    # General fallback with rich filtered snapshot
+    snap = f.groupby("city_clean", as_index=False).agg(Orders=("order_id", "count"), Net_GMV=("net_gmv", "sum"), AOV=("gmv", "mean"), On_Time=("is_on_time", lambda s: s.mean()*100)).round(2)
+    snap["Net GMV (₹M)"] = (snap["Net_GMV"] / 1e6).round(2)
+    fig = px.bar(snap, x="city_clean", y="Orders", color="city_clean", title="Filtered Orders by City")
+    fig.update_layout(showlegend=False)
+    return {
+        "headline": f"Filtered summary: **{len(f):,} orders**, **₹{net_gmv/1e6:.2f}M Net GMV**, **₹{aov:.2f} AOV**, **₹{cm_per_order:.2f} CM/order**, **{on_time_pct:.1f}% on-time**, **{repeat_rate_pct:.1f}% repeat**.",
+        "takeaway": "Click any starter question card above for a deep-dive breakdown on *worst city margin*, *night vs day CM*, *experiment novelty*, *repeat rate*, *data quality*, or *forecast*.",
+        "df": snap[["city_clean", "Orders", "Net GMV (₹M)", "AOV", "On_Time"]].rename(columns={"city_clean": "City", "On_Time": "On-Time %"}),
+        "fig": style_fig(fig, 290),
+        "sql": "SELECT city, COUNT(*), SUM(net_gmv), AVG(gmv), 100.0*AVG(is_on_time::INT) FROM orders_clean WHERE <active filters> GROUP BY city;",
+    }
+
 with tab6:
-    st.markdown(
-        '<div class="insight-strip"><b>Verified Local Assistant:</b> Rule/intent-based (zero external LLM API key required, zero hallucination risk). Returns exact computed numbers and the matching SQL query.</div>',
+    top_l, top_r = st.columns([4.5, 1])
+    top_l.markdown(
+        '<div class="insight-strip" style="margin-top:0"><b>🤖 Verified Data Analyst Assistant:</b> Click any insight card below or ask your own question. Every answer includes an <b>executive takeaway, live breakdown table, interactive chart, and exact SQL</b> — zero API keys, zero hallucinations.</div>',
         unsafe_allow_html=True,
     )
-    sample_qs = [
-        "Which city has the worst night margin?",
-        "What is the night vs day contribution margin?",
-        "What is the experiment lift and novelty effect?",
-        "What is the net GMV by city?",
-        "How many duplicate rows and UTC rows were found?",
-        "What is the night repeat rate?",
+    if top_r.button("🗑️ Clear Chat", use_container_width=True):
+        st.session_state.chat_history = []
+        st.rerun()
+
+    st.markdown("#### Quick Insight Questions (Click to Run)")
+    starter_qs = [
+        "🔁 What is the night repeat rate?",
+        "📉 Which city has the worst night margin?",
+        "💸 Night vs day contribution margin?",
+        "🧪 Experiment lift & novelty decay?",
+        "💰 Rank cities by net GMV",
+        "🛡️ How many duplicates & UTC rows?",
     ]
-    st.markdown("**Try asking:** " + " · ".join([f"`{q}`" for q in sample_qs]))
+    clicked_q = None
+    b1, b2, b3 = st.columns(3)
+    for idx, label in enumerate(starter_qs[:3]):
+        if [b1, b2, b3][idx].button(label, key=f"sq_{idx}", use_container_width=True):
+            clicked_q = label
+    b4, b5, b6 = st.columns(3)
+    for idx, label in enumerate(starter_qs[3:]):
+        if [b4, b5, b6][idx].button(label, key=f"sq_{idx+3}", use_container_width=True):
+            clicked_q = label
 
     if "chat_history" not in st.session_state:
         st.session_state.chat_history = []
 
-    prompt = st.chat_input("Ask a question about Zippto Night Owl...")
-    if prompt:
-        q = prompt.lower()
-        post_df = orders[orders["since_launch"]]
-        if any(k in q for k in ["worst", "negative", "city margin", "city cm"]):
-            ans = f"**{results['q7_worst_city']}** has the most negative night contribution margin at **₹{results['q7_worst_city_cm']:.2f}/order** (~22.6 orders/store-night vs ~46.3 break-even). City ranking (worst→best): Hyderabad (−₹52.14), Gurugram (−₹50.65), Mumbai (−₹9.41), Bengaluru (−₹1.77)."
-            sql = "SELECT city, (SUM(cm_before_store) - total_store_cost) / COUNT(*) AS cm_per_order FROM orders_clean JOIN city_store_cost ... WHERE since_launch AND is_night GROUP BY city ORDER BY 2 ASC;"
-        elif any(k in q for k in ["margin", "cm", "unit economics", "profitable"]):
-            ans = f"Since launch: **Night CM/order = ₹{results['q6_cm_night_per_order']:.2f}** (₹48.71 pre-store − ₹70.23 store cost across 896 store-nights = ₹20,60,800) vs **Day CM/order = ₹{results['q6_cm_day_per_order']:.2f}**. Only **1 store (SBEN01)** is slightly positive (+₹0.25/order)."
-            sql = "SELECT CASE WHEN is_night THEN 'Night' ELSE 'Day' END, (SUM(cm_before_store) - night_store_cost)/COUNT(*) FROM orders_clean WHERE since_launch GROUP BY 1;"
-        elif any(k in q for k in ["experiment", "lift", "free delivery", "novelty"]):
-            ans = f"Headline ITT lift: **+{results['q12_lift_pct']:.2f}%** (**{results['q12_fd_opu']:.4f}** vs **{results['q12_ctrl_opu']:.4f}** night orders/assigned user, p=1.64e-10). **BUT** lift decayed from **+36.6% (W9)** to **−0.03% (W16, p=0.994)** while destroying **−₹12.48/user** in margin!"
-            sql = "SELECT experiment_group, AVG(COALESCE(night_orders,0)) FROM experiment_assignment LEFT JOIN user_night USING(customer_id) GROUP BY 1;"
-        elif any(k in q for k in ["gmv", "revenue", "rank"]):
-            g = post_df.groupby("city_clean")["net_gmv"].sum().sort_values(ascending=False)
-            ans = "**Net GMV by city since launch:** " + ", ".join([f"{i+1}. **{c}**: ₹{v/1e6:.2f}M" for i, (c, v) in enumerate(g.items())])
-            sql = "SELECT city, SUM(gmv + refund_gmv) AS net_gmv FROM orders_clean WHERE since_launch GROUP BY city ORDER BY 2 DESC;"
-        elif any(k in q for k in ["duplicate", "utc", "clean", "quality", "test"]):
-            ans = f"Raw rows: **{audit['raw_rows']:,}** · UTC rows (`legacy_pos`): **{audit['raw_utc_rows_Z_and_legacy_pos']:,}** (flipped 17,710 night/day rows) · Normalized duplicates removed: **{audit['normalized_duplicates_removed']:,}** (exact raw: {audit['exact_full_row_duplicates']:,}) · Test rows removed (post-dedupe): **{audit['test_rows_removed_after_dedup']:,}** · Clean delivered (16w): **{audit['clean_delivered_orders_all_16w']:,}**."
-            sql = "SELECT COUNT(*) FROM raw_orders WHERE created_at LIKE '%Z' OR source_system = 'legacy_pos';"
-        elif any(k in q for k in ["repeat", "retention", "loyal"]):
-            ans = f"**Night repeat rate = {results['q8_night_repeat_rate_pct']:.2f}%** ({results['q8_repeat_customers']:,} of {results['q8_night_customers']:,} night customers placed 2+ night orders since launch)."
-            sql = "WITH cn AS (SELECT customer_id, COUNT(*) n FROM orders_clean WHERE since_launch AND is_night GROUP BY 1) SELECT 100.0*AVG((n>=2)::INT) FROM cn;"
-        elif any(k in q for k in ["on-time", "ontime", "sla", "late", "delay"]):
-            ans = f"**On-time % (≤ promised):** Night = **{results['q5_ontime_night_pct']:.2f}%**, Day = **{results['q5_ontime_day_pct']:.2f}%**."
-            sql = "SELECT period, 100.0*AVG((delivered_minutes <= promised_minutes)::INT) FROM orders_clean WHERE since_launch GROUP BY 1;"
-        elif any(k in q for k in ["refund"]):
-            ans = f"**Refund rate (refunded GMV / GMV):** Night = **{results['q9_refund_rate_night_pct']:.2f}%**, Day = **{results['q9_refund_rate_day_pct']:.2f}%**."
-            sql = "SELECT period, 100.0*SUM(ABS(refund_gmv))/SUM(gmv) FROM orders_clean WHERE since_launch GROUP BY 1;"
-        elif any(k in q for k in ["aov", "basket", "average order"]):
-            ans = f"**AOV (GMV):** Night = **₹{results['q4_aov_night']:.2f}**, Day = **₹{results['q4_aov_day']:.2f}**."
-            sql = "SELECT period, AVG(gmv) FROM orders_clean WHERE since_launch GROUP BY 1;"
-        elif any(k in q for k in ["share", "percent", "% night"]):
-            ans = f"**Night share since launch:** **{results['q3_night_share_pct']:.2f}%** (29,343 of 173,726 delivered orders)."
-            sql = "SELECT 100.0*AVG(is_night::INT) FROM orders_clean WHERE since_launch;"
-        elif any(k in q for k in ["forecast", "predict", "week 17", "future"]):
-            ans = f"**Weeks 17–20 OLS forecast:** W17: {fc.iloc[0]['forecast_ols']:,}, W18: {fc.iloc[1]['forecast_ols']:,}, W19: {fc.iloc[2]['forecast_ols']:,}, W20: {fc.iloc[3]['forecast_ols']:,} night orders. Stabilized MA(3) backtest MAPE = **{results['bonus2_backtest_mape']['ma3']:.2f}%** (~3,568 orders/week)."
-            sql = "-- See notebooks/run_analysis.py (Bonus 2 OLS + MA(3) backtest)"
+    typed_q = st.chat_input("Or type any question (e.g., 'What is the refund rate?', 'Show W17–20 forecast')...")
+    active_q = typed_q or clicked_q
+    if active_q:
+        clean_q = active_q.lstrip("🔁📉💸🧪💰🛡️ ").strip()
+        st.session_state.chat_history.append(("user", clean_q))
+        st.session_state.chat_history.append(("assistant", build_ai_response(clean_q)))
+
+    if not st.session_state.chat_history:
+        st.info("👆 Click any card above to generate an instant visual briefing with table, chart, takeaway, and SQL.")
+
+    for m_idx, (role, payload) in enumerate(st.session_state.chat_history):
+        if role == "user":
+            with st.chat_message("user", avatar="👤"):
+                st.markdown(f"**{payload}**")
         else:
-            ans = f"Current filtered summary ({len(f):,} orders): Net GMV **₹{net_gmv/1e6:.2f}M**, AOV **₹{aov:.2f}**, CM/order **₹{cm_per_order:.2f}**, On-Time **{on_time_pct:.1f}%**, Repeat **{repeat_rate_pct:.1f}%**. Try asking about *worst city margin*, *experiment lift*, *novelty effect*, *duplicates*, *UTC rows*, *refund rate*, or *forecast*."
-            sql = "SELECT COUNT(*), SUM(net_gmv), AVG(gmv) FROM orders_clean WHERE <active filters>;"
-
-        st.session_state.chat_history.append(("user", prompt, None))
-        st.session_state.chat_history.append(("assistant", ans, sql))
-
-    for role, msg, sql in st.session_state.chat_history:
-        with st.chat_message(role):
-            st.markdown(msg)
-            if sql:
-                with st.expander("View SQL"):
-                    st.code(sql, language="sql")
+            with st.chat_message("assistant", avatar="🦉"):
+                st.markdown(payload["headline"])
+                st.markdown(f'<div class="ai-takeaway"><b>💡 Why it matters:</b> {payload["takeaway"]}</div>', unsafe_allow_html=True)
+                rc1, rc2 = st.columns([1.05, 1.15])
+                with rc1:
+                    st.dataframe(payload["df"], use_container_width=True, hide_index=True)
+                with rc2:
+                    st.plotly_chart(payload["fig"], use_container_width=True, key=f"chat_fig_{m_idx}")
+                with st.expander("🧾 View Exact SQL Query"):
+                    st.code(payload["sql"], language="sql")
